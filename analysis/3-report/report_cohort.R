@@ -150,6 +150,75 @@ write_csv(
 
 
 # ________________________________
+# 1.C Age in months within the under-5 bands
+# ________________________________
+
+# report the distribution of age in months for under-5s
+data_under5 <- data_prepared |> filter(age < 5)
+
+age_months_summary <- function(data, ...) {
+  group_names <- c(...)
+
+  data |>
+    summarise(
+      n = n(),
+      # reported to the nearest whole month
+      age_months_q1 = floor(quantile(age_months, 0.25) + 0.5),
+      age_months_median = floor(median(age_months) + 0.5),
+      age_months_q3 = floor(quantile(age_months, 0.75) + 0.5),
+      # how many people sit on each reported value to support disclosure checks
+      n_at_q1 = sum(age_months == age_months_q1),
+      n_at_median = sum(age_months == age_months_median),
+      n_at_q3 = sum(age_months == age_months_q3),
+      .by = c(all_of(group_names), cohort_id)
+    ) |>
+    mutate(
+      across(c(n, starts_with("n_at_")), round_sdc),
+      # quartiles summarise the people in the group, so redact them wherever the
+      # group count rounds to zero
+      across(starts_with("age_months_"), \(x) if_else(n == 0, NA_real_, x))
+    )
+}
+
+age_months_table <-
+  baseline_combos |>
+  filter(group1 %in% age_subgroups) |>
+  mutate(
+    summary = map2(
+      group1,
+      group2,
+      \(x, y) {
+
+        if (is.na(y)) y <- NULL
+
+        lookup <- c(
+          group1_value = x,
+          group2_value = y
+        )
+
+        age_months_summary(data_under5, x, y) |>
+          mutate(across(c(all_of(c(x, y))), as.character)) |>
+          rename(any_of(lookup))
+      }
+    )
+  ) |>
+  unnest(summary) |>
+  select(
+    cohort_id,
+    group1,
+    group1_value,
+    group2,
+    group2_value,
+    everything()
+  )
+
+write_csv(
+  age_months_table,
+  fs::path(output_dir, "baseline_age_months_under5.csv")
+)
+
+
+# ________________________________
 # 1.B Baseline vaccination history 
 # ________________________________
 
