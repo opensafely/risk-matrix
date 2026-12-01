@@ -58,6 +58,8 @@ cohort_info$cohort_end_days <- ceiling_any(cohort_info$cohort_end_days, temporal
 # Create output directory ----
 output_dir <- here("output", "3-report", glue("report_{cohort_id}_{section}"))
 fs::dir_create(output_dir)
+# km plots go in their own subfolder, so the released csv/txt outputs stay at the top level
+plot_dir <- fs::path(output_dir, "km_plots")
 options(width = 200)
 
 # Import prepared data ----
@@ -205,9 +207,10 @@ baseline_vax_table <-
     everything()
   )
 
-write_csv(
-  baseline_vax_table,
-  fs::path(output_dir, "baseline_vax_history.csv")
+# split by group1 
+iwalk(
+  split(baseline_vax_table, baseline_vax_table$group1),
+  \(x, y) write_csv(x, fs::path(output_dir, glue("baseline_vax_history_{y}.csv")))
 )
 
 }
@@ -469,7 +472,7 @@ km_plot <- function(km_data, event_name, group1, group2) {
       legend.justification = c(0, 1),
     )
 
-  ggsave(fs::path(output_dir, glue("km_{event_name}_{paste0(group_names, collapse='_')}.png")), plot = coverage_plot)
+  ggsave(fs::path(plot_dir, glue("km_{event_name}_{paste0(group_names, collapse='_')}.png")), plot = coverage_plot)
   # print(coverage_plot)
 }
 
@@ -478,6 +481,7 @@ cat("## Plot KM cumulative incidences of for inspection the server", "\n")
 ## _______________________________________________________________________________________
 
 # plot km estimates for inspection the server
+fs::dir_create(plot_dir)
 walk2(
   level_combos$group1, level_combos$group2,
   .f = \(x, y) {
