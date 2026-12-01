@@ -506,6 +506,7 @@ walk2(
 
 # list of reference categories, which overwrites default reference category if needed
 contrasts_reference_levels <- list(
+  ageband_policy = "65-74",
   ageband6 = "65-84",
   ageband12 = "65-74"
 )

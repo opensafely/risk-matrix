@@ -25,7 +25,7 @@ from ehrql.tables.tpp import (
 
 
 #####################################################
-# Common functions for contructing clinical queries 
+# Common functions for constructing clinical queries 
 #####################################################
 
 # events occurring before a specified date
@@ -129,10 +129,13 @@ def has_ckd(index_date):
     )
     return ckd
 
+# Coded chronic respiratory disease, excluding the primis asthma algorithm
+def has_resp_cov(index_date):
+    return has_prior_event(codelists.resp_cov, index_date)
+
 # Chronic Respiratory Disease (CRD)
 def has_crd(index_date, where=True):
-    has_resp_cov = has_prior_event(codelists.resp_cov, index_date)
-    has_crd = has_resp_cov | has_asthma(index_date)
+    has_crd = has_resp_cov(index_date) | has_asthma(index_date)
     return has_crd
 
 # Severe Obesity
@@ -301,6 +304,9 @@ def primis_variables(dataset, index_date, var_name_suffix=""):
     dataset.add_column(f"immunosuppressed{var_name_suffix}", is_immunosuppressed(index_date)) # immunosuppress grouped
     dataset.add_column(f"ckd{var_name_suffix}", has_ckd(index_date)) # chronic kidney disease
     dataset.add_column(f"crd{var_name_suffix}", has_crd(index_date)) # chronic respiratory disease (inclduing asthma)
+    # two components of crd, so coded CRD and asthma can be separated in the extended subgroups
+    dataset.add_column(f"resp_cov{var_name_suffix}", has_resp_cov(index_date)) # coded chronic respiratory disease
+    dataset.add_column(f"asthma{var_name_suffix}", has_asthma(index_date)) # primis asthma algorithm
     dataset.add_column(f"diabetes{var_name_suffix}", has_diabetes(index_date)) # diabetes
     dataset.add_column(f"cld{var_name_suffix}", has_prior_event(codelists.cld, index_date)) # chronic liver disease
     dataset.add_column(f"chd{var_name_suffix}", has_prior_event(codelists.chd_cov, index_date)) # chronic heart disease
@@ -496,6 +502,7 @@ def demographic_variables(dataset, index_date, var_name_suffix=""):
     registration = practice_registrations.for_patient_on(index_date)
     dataset.add_column(f"sex{var_name_suffix}", patients.sex)
     dataset.add_column(f"age{var_name_suffix}", patients.age_on(index_date - days(1)))
+    dataset.add_column(f"age_months{var_name_suffix}", (index_date - days(1) - patients.date_of_birth).months)
     dataset.add_column(f"ethnicity5{var_name_suffix}", ethnicity5(index_date))
     dataset.add_column(f"ethnicity16{var_name_suffix}", ethnicity16(index_date))
     dataset.add_column(f"region{var_name_suffix}", registration.practice_nuts1_region_name)

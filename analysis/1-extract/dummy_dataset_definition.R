@@ -82,6 +82,11 @@ for (cohort_id in cohort_ids) {
     age = bn_node(
       ~ as.integer(rnormt(n = ..n, mean = 40, sd = 20, range = c(0, 104)))
     ),
+    
+    age_months = bn_node(
+      ~ as.integer(age * 12 + floor(runif(n = ..n, min = 0, max = 12))),
+      needs = "age"
+    ),
 
     ethnicity5 = bn_node(variable_formula = ~ ethnicity_16_to_5(ethnicity16), needs = "ethnicity16"),
     ethnicity16 = bn_node(
@@ -147,8 +152,15 @@ for (cohort_id in cohort_ids) {
       needs = "age"
     ),
     # PRIMIS
+    # the two components of crd, generated first so that crd stays consistent with them
+    resp_cov = bn_node(
+      ~ rbernoulli(n = ..n, p = 0.012),
+    ),
+    asthma = bn_node(
+      ~ rbernoulli(n = ..n, p = 0.008),
+    ),
     crd = bn_node(
-      ~ rbernoulli(n = ..n, p = 0.02),
+      ~ resp_cov | asthma,
     ),
     chd = bn_node(
       ~ rbernoulli(n = ..n, p = 0.02),

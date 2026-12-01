@@ -346,6 +346,11 @@ factor_levels <-
       "Stage 5 CKD",
       "CKD without stage 3-5 code"
     ),
+    crd_asthma_cat = c(
+      "No CRD or asthma",
+      "Asthma only",
+      "CRD (with or without asthma)"
+    ),
     rural_urban_5 = c(
       "Urban major conurbation",
       "Urban minor conurbation",
@@ -364,6 +369,12 @@ standardise_demographic_characteristics <-
 
     ## --VARIABLES--
     ## demographics
+    ageband_policy = cut(
+      age,
+      breaks = c(-Inf, 5, 18, 50, 65, 75, 105, Inf),
+      labels = c("under 5", "5-17", "18-49", "50-64", "65-74", "75-104", "105+"), #105+ should be excluded in analysis but include here to ensure nobody slipped through the net
+      right = FALSE
+    ),
     ageband6 = cut(
       age,
       breaks = c(-Inf, 5, 25, 45, 65, 85, 105, Inf),
@@ -424,6 +435,13 @@ standardise_primis_and_extended_characteristics <-
 
     immunosuppressed_crd = (immunosuppressed | crd),
 
+    # coded CRD and asthma separated out; crd itself is left untouched for the main analysis
+    crd_asthma_cat = case_when(
+      resp_cov ~ "CRD (with or without asthma)",
+      asthma ~ "Asthma only",
+      TRUE ~ "No CRD or asthma"
+    ) |> factor(levels = factor_levels$crd_asthma_cat, ordered = FALSE),
+
     primis_atrisk_count = crd + chd + ckd + cld + cns_learndis + diabetes + immunosuppressed + asplenia + severe_obesity + smi,
 
     primis_atrisk_count_fct = cut(primis_atrisk_count, breaks = c(0,1,2,3,4,Inf), labels = c("0", "1", "2", "3", "4+"), right= FALSE)
@@ -447,14 +465,18 @@ level1_group <- c(
   # Level 1A (all)
   "all",
 
-  # level 1B (age6)
+  # level 1B (policy-aligned bands)
+  "ageband_policy",
+
+  # level 1C (age6)
   "ageband6",
 
-  # level 1C (age13)
+  # level 1D (age13)
   "ageband12"
+
 )
 
-age_subgroups <- c("ageband6", "ageband12")
+age_subgroups <- c("ageband_policy", "ageband6", "ageband12")
 
 sociodemographic_subgroups <- c(
   "sex",
@@ -488,7 +510,8 @@ extended_subgroups <- c(
   "cystic_fibrosis",    # Cystic fibrosis
   "csfl",               # Cerebrospinal fluid leak
   "rheum_arth",         # Rheumatoid arthritis
-  "immunosuppressed_crd" # Immunosuppressed or crd
+  "immunosuppressed_crd", # Immunosuppressed or crd
+  "crd_asthma_cat"      # CRD (w/wo asthma) / asthma only / neither
 )
 
 level2_group <- c(
@@ -512,7 +535,7 @@ baseline_combos <-
   ) |>
   filter(
     (group1 == group2) %in% c(FALSE, NA) | (group1 == "all"),
-    !((group1 %in% c("ageband6", "ageband12")) & (group2 %in% c("ageband6", "ageband12"))),
+    !((group1 %in% age_subgroups) & (group2 %in% age_subgroups)),
   )
 
 level_combos <-
@@ -522,7 +545,7 @@ level_combos <-
   ) |>
   filter(
     (group1 == group2) %in% c(FALSE, NA) | (group1 == "all"),
-    !((group1 %in% c("ageband6", "ageband12")) & (group2 %in% c("ageband6", "ageband12"))),
+    !((group1 %in% age_subgroups) & (group2 %in% age_subgroups)),
   )
 
 # Local run flag ----

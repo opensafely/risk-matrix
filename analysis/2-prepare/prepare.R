@@ -205,6 +205,21 @@ data_prepared <-
     ) |>
       factor(levels = c("censored", "vaccinated", "died")),
 
+    # a vaccination can be recorded without a product name: label those "Unknown".
+    # conditioning on the date keeps them distinct from people with no vaccination to
+    # describe, whose product stays missing and is set to "(Missing)" by the across() below
+    last_vax_product_before_start = if_else(
+      !is.na(last_vax_date_before_start_date) & is.na(last_vax_product_before_start),
+      "Unknown",
+      as.character(last_vax_product_before_start)
+    ),
+
+    first_vax_product_after_start = if_else(
+      !is.na(first_vax_date_after_start_date) & is.na(first_vax_product_after_start),
+      "Unknown",
+      as.character(first_vax_product_after_start)
+    ),
+
     across(
       where(is.factor) | where(is.character),
       ~ fct_drop(fct_na_value_to_level(.x, level = "(Missing)"))
@@ -258,23 +273,17 @@ write_feather(
   fs::path(output_dir, glue("prepare_{cohort_id}.arrow"))
 )
 
-# Prepare vaccine product table by month
-vax_prod_table <- bind_rows(
+# Prepare vaccine product table by month, for vaccinations given during follow-up
+vax_prod_table <-
   data_prepared |>
-    transmute(
-      indicator = "last_vax_before_start",
-      date = last_vax_date_before_start_date,
-      product = last_vax_product_before_start
-    ),
-
-  data_prepared |>
-    transmute(
-      indicator = "first_vax_after_start",
-      date = first_vax_date_after_start_date,
-      product = first_vax_product_after_start
-    )
-) |>
-  filter(!is.na(date)) |>
+  # vax_indicator is TRUE when the first vaccination on or after cohort start falls on or
+  # before the person's death / deregistration / cohort end, so this keeps only the
+  # vaccinations given during their follow-up, and drops anyone never vaccinated
+  filter(vax_indicator) |>
+  transmute(
+    date = first_vax_date_after_start_date,
+    product = first_vax_product_after_start
+  ) |>
   mutate(
     year = year(date),
     month_year = floor_date(date, "month")
@@ -285,11 +294,11 @@ vax_prod_table <- bind_rows(
     #   TRUE ~ NA_character_
     # )
   ) |>
-  count(indicator, month_year, product, name = "n_round10") |>
+  count(month_year, product, name = "n_round10") |>
   mutate(
     n_round10 = round_sdc(n_round10)
   ) |>
-  arrange(indicator, month_year, product) %>%
+  arrange(month_year, product) %>%
   mutate(
     month_year = format(month_year, "%b %Y")
   )
