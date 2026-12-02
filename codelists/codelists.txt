@@ -94,3 +94,9 @@ opensafely/rsv-identification-secondary-care/5ebecaf4
 
 #COVID
 opensafely/covid-19-identification-primary-care/507a5797/
+
+#Zoster outcomes
+opensafely/shingles/127e75de/
+opensafely/shingles-icd-10/0f349ab1/
+opensafely/post-herpetic-neuralgia/7625277b/
+opensafely/post-herpetic-neuralgia-icd-10/5d15b446/

@@ -249,8 +249,52 @@ rsv_icd10 = codelist_from_csv(
 rsv_icd10_narrow = ["B974", "J121", "J205", "J210"]
 
 
-#TODO: zoster
+# Zoster
+## Zoster outcome codes
+zoster_snomed = codelist_from_csv(
+  "codelists/opensafely-shingles.csv",
+  column="code",
+)
 
+zoster_icd10 = codelist_from_csv(
+  "codelists/opensafely-shingles-icd-10.csv",
+  column="code",
+)
+
+## Post-herpetic neuralgia
+phn_snomed = codelist_from_csv(
+  "codelists/opensafely-post-herpetic-neuralgia.csv",
+  column="code",
+)
+
+phn_icd10 = codelist_from_csv(
+  "codelists/opensafely-post-herpetic-neuralgia-icd-10.csv",
+  column="code",
+)
+
+## Zoster vaccination administered and coded in primary care.
+## Listed inline rather than imported, because the NHSD refsets carry no product metadata
+## and the three groups below are assigned to product where possible
+## Union of CPRD codelists(Bazlshtm/Shingrix_uptake) and the NHSD refsets SHVACGP_COD, 
+## SHVACGP1_COD, SHVACGP2_COD and SHVACOHP_COD.
+
+### Recombinant (Shingrix)
+zoster_vacc_shingrix_snomed = ["1326101000000105","1326111000000107"]
+
+### Live attenuated (Zostavax)
+## Shared with the childhood varicella, so codes subject to age guard downstream
+zoster_vacc_zostavax_snomed = ["871898007","871899004","407746005"]
+
+### Shingles vaccination with no product information
+zoster_vacc_unknown_snomed = ["722215002","859641000000109","868511000000106","105941000119105","1841571000006108","871919004"]
+
+### Excluded from CPRD codelist: 260214004 "Varicella-zoster virus antigen" 
+
+zoster_vacc_any_snomed = (
+  zoster_vacc_shingrix_snomed
+  + zoster_vacc_zostavax_snomed
+  + zoster_vacc_unknown_snomed
+)
 
 # Extended subgroups
 

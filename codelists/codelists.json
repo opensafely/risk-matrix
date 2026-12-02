@@ -281,6 +281,30 @@
       "url": "https://www.opencodelists.org/codelist/opensafely/covid-19-identification-primary-care/507a5797/",
       "downloaded_at": "2026-11-13 09:49:00.892461+00:00Z",
       "sha": "6fe9ce480caab486bbba9e6a6b4b8e5ae94c4ace"
+    },
+    "opensafely-shingles.csv": {
+      "id": "opensafely/shingles/127e75de",
+      "url": "https://www.opencodelists.org/codelist/opensafely/shingles/127e75de/",
+      "downloaded_at": "2026-12-02 14:20:13.657564+00:00Z",
+      "sha": "d5305a76933558f715e5d1307c19118e2611a0ba"
+    },
+    "opensafely-shingles-icd-10.csv": {
+      "id": "opensafely/shingles-icd-10/0f349ab1",
+      "url": "https://www.opencodelists.org/codelist/opensafely/shingles-icd-10/0f349ab1/",
+      "downloaded_at": "2026-12-02 14:20:13.850648+00:00Z",
+      "sha": "f5d3b8d435dd057dfe7f188bb8d36287a5d87bfe"
+    },
+    "opensafely-post-herpetic-neuralgia.csv": {
+      "id": "opensafely/post-herpetic-neuralgia/7625277b",
+      "url": "https://www.opencodelists.org/codelist/opensafely/post-herpetic-neuralgia/7625277b/",
+      "downloaded_at": "2026-12-02 14:20:14.063925+00:00Z",
+      "sha": "13c6b32f456e3ea6c99ca508fb493d7038aae897"
+    },
+    "opensafely-post-herpetic-neuralgia-icd-10.csv": {
+      "id": "opensafely/post-herpetic-neuralgia-icd-10/5d15b446",
+      "url": "https://www.opencodelists.org/codelist/opensafely/post-herpetic-neuralgia-icd-10/5d15b446/",
+      "downloaded_at": "2026-12-02 14:20:14.262846+00:00Z",
+      "sha": "6025ea5c041e713b147e051bd5eee795190bd806"
     }
   }
 }

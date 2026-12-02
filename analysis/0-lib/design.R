@@ -147,16 +147,16 @@ cohort_info <-
     "rsv_2022_23",     "RSV",        "2022/23",        "2022-09-01",       "2023-03-31",     NA,             "primis_atrisk",
     "rsv_2023_24",     "RSV",        "2023/24",        "2023-09-01",       "2024-03-31",     NA,             "primis_atrisk",
     "rsv_2024_25",     "RSV",        "2024/25",        "2024-09-01",       "2025-03-31",     NA,             "primis_atrisk",
-    "rsv_2025_26",     "RSV",        "2025/26",        "2025-09-01",       "2026-03-31",     75,             "primis_atrisk" #,
+    "rsv_2025_26",     "RSV",        "2025/26",        "2025-09-01",       "2026-03-31",     75,             "primis_atrisk",
 
-    # "zoster_2018_19",  "Zoster",     "2018/19",        "2018-09-01",       "2019-08-31",     70,             "primis_atrisk",
-    # "zoster_2019_20",  "Zoster",     "2019/20",        "2019-09-01",       "2020-08-31",     70,             "primis_atrisk",
-    # "zoster_2020_21",  "Zoster",     "2020/21",        "2020-09-01",       "2021-08-31",     70,             "primis_atrisk",
-    # "zoster_2021_22",  "Zoster",     "2021/22",        "2021-09-01",       "2022-08-31",     70,             "primis_atrisk",
-    # "zoster_2022_23",  "Zoster",     "2022/23",        "2022-09-01",       "2023-08-31",     70,             "primis_atrisk",
-    # "zoster_2023_24",  "Zoster",     "2023/24",        "2023-09-01",       "2024-08-31",     65,             "primis_atrisk",
-    # "zoster_2024_25",  "Zoster",     "2024/25",        "2024-09-01",       "2025-08-31",     65,             "primis_atrisk",
-    # "zoster_2025_26",  "Zoster",     "2025/26",        "2025-09-01",       "2026-08-31",     65,             "primis_atrisk"
+    "zoster_2018_19",  "Zoster",     "2018/19",        "2018-09-01",       "2019-08-31",     70,             "primis_atrisk",
+    "zoster_2019_20",  "Zoster",     "2019/20",        "2019-09-01",       "2020-08-31",     70,             "primis_atrisk",
+    "zoster_2020_21",  "Zoster",     "2020/21",        "2020-09-01",       "2021-08-31",     70,             "primis_atrisk",
+    "zoster_2021_22",  "Zoster",     "2021/22",        "2021-09-01",       "2022-08-31",     70,             "primis_atrisk",
+    "zoster_2022_23",  "Zoster",     "2022/23",        "2022-09-01",       "2023-08-31",     70,             "primis_atrisk",
+    "zoster_2023_24",  "Zoster",     "2023/24",        "2023-09-01",       "2024-08-31",     65,             "primis_atrisk",
+    "zoster_2024_25",  "Zoster",     "2024/25",        "2024-09-01",       "2025-08-31",     65,             "primis_atrisk",
+    "zoster_2025_26",  "Zoster",     "2025/26",        "2025-09-01",       "2026-08-31",     65,             "primis_atrisk"
   )|>
   mutate(
     across(
@@ -346,6 +346,18 @@ factor_levels <-
       "Stage 5 CKD",
       "CKD without stage 3-5 code"
     ),
+    # immunosuppression_cat = c(
+    #   "None",
+    #   "Broad",
+    #   "Severe"
+    # ),
+    # zoster only: era of the most recent dose, alongside the product in baseline_vax_status
+    baseline_vax_era = c(
+      "Unvaccinated",
+      "Last dose before Sep 2021",
+      "Last dose Sep 2021 - Aug 2023",
+      "Last dose Sep 2023 onwards"
+    ),
     crd_asthma_cat = c(
       "No CRD or asthma",
       "Asthma only",
@@ -435,7 +447,11 @@ standardise_primis_and_extended_characteristics <-
 
     immunosuppressed_crd = (immunosuppressed | crd),
 
-    # coded CRD and asthma separated out; crd itself is left untouched for the main analysis
+    # immunosuppression_cat = factor(
+    #   immunosuppression_cat,
+    #   levels = factor_levels$immunosuppression_cat
+    # ),
+
     crd_asthma_cat = case_when(
       resp_cov ~ "CRD (with or without asthma)",
       asthma ~ "Asthma only",
@@ -512,6 +528,7 @@ extended_subgroups <- c(
   "rheum_arth",         # Rheumatoid arthritis
   "immunosuppressed_crd", # Immunosuppressed or crd
   "crd_asthma_cat"      # CRD (w/wo asthma) / asthma only / neither
+  #"immunosuppression_cat" # Stratified immunosuppression: none / broad / severe
 )
 
 level2_group <- c(
