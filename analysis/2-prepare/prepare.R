@@ -58,6 +58,46 @@ capture.output(
   split = FALSE
 )
 
+vax_event_window <- 14L
+
+# start of shingles vaccine programme
+zoster_programme_start <- as.Date("2013-09-01")
+
+# minimum age at vaccination for a record carrying each label to count as a shingles
+# vaccine (vs potential chickenpox)
+zostavax_min_age <- 50L # routine delivery to over-70; licensed to over-50s
+shingrix_min_age <- 18L # routine delivery to over-18s with severe immunosuppression
+
+# Zoster only: cohort includes infants, so set dates and products to NA for <18s
+# to limit to shingles vaccination 
+if (target_value == "Zoster") {
+
+  data_extract <-
+    data_extract |>
+    mutate(
+      first_vax_product_after_start = if_else(
+        age >= shingrix_min_age, first_vax_product_after_start, NA_character_
+      ),
+      last_vax_product_before_start = if_else(
+        age >= shingrix_min_age, last_vax_product_before_start, NA_character_
+      ),
+
+      across(
+        c(
+          first_vax_date_after_start_date,
+          first_shingrix_code_after_start_date,
+          first_zostavax_code_after_start_date,
+          first_unknown_code_after_start_date,
+          last_vax_date_before_start_date,
+          last_shingrix_code_before_start_date,
+          last_zostavax_code_before_start_date,
+          last_unknown_code_before_start_date
+        ),
+        \(x) if_else(age >= shingrix_min_age, x, as.Date(NA))
+      )
+    )
+}
+
 # Prepare dataset ----
 
 data_prepared <-
@@ -229,16 +269,6 @@ data_prepared <-
 # Zoster only: vaccination product and era ----
 if (target_value == "Zoster") {
 
-  vax_event_window <- 14L
-
-  # start of shingles vaccine programme
-  zoster_programme_start <- as.Date("2013-09-01")
-
-  # minimum age at vaccination for a record carrying each label to count as a shingles
-  # vaccine (vs potential chickenpox)
-  zostavax_min_age <- 50L # routine delivery to over-70; licensed to over-50s
-  shingrix_min_age <- 18L # routine shingrix to over-18s with severe immunosuppression
-
   data_prepared <-
     data_prepared |>
     mutate(
@@ -247,7 +277,7 @@ if (target_value == "Zoster") {
         last_vax_product_before_start %in% zoster_product_shingrix ~ "Shingrix",
         last_vax_product_before_start %in% zoster_product_zostavax ~ "Zostavax",
         TRUE ~ "Unknown" # other Varicella-Zoster products listed as Unknown
-        # due to age restrictions applied later, can reasonably attribute any Unknown to shingles rather than varicella
+        # due to age restrictions applied below, can reasonably attribute any Unknown to shingles rather than varicella
       ),
 
       # most recent date carrying each label, across the two sources
@@ -297,7 +327,6 @@ if (target_value == "Zoster") {
 
       baseline_vax_status = case_when(
         is.na(last_vax_date_before_start_date) ~ "Unvaccinated",
-        # one event carrying both products cannot be resolved
         shingrix_in_event & zostavax_in_event ~ "Unknown",
         shingrix_in_event ~ "Shingrix",
         zostavax_in_event ~ "Zostavax",
@@ -320,7 +349,18 @@ if (target_value == "Zoster") {
           pmin_date(first_shingrix_code_after_start_date, first_zostavax_code_after_start_date),
           first_unknown_code_after_start_date
         )
-      )
+      ),
+
+      # vax_time and vax_indicator are derived above from the product record alone, so
+      # recomputed here now that the primary care codes have been folded in
+      vax_time = as.integer(
+        pmin(first_vax_date_after_start_date, death_date, censor_date, na.rm = TRUE) -
+          cohort_start_date
+      ) + 1L,
+
+      vax_indicator =
+        first_vax_date_after_start_date <= pmin(death_date, censor_date, na.rm = TRUE) &
+        !is.na(first_vax_date_after_start_date)
     ) |>
     select(-shingrix_in_event, -zostavax_in_event)
 }
@@ -353,19 +393,28 @@ if (target_value == "Zoster") {
 
   excluded <- data_prepared$recent_zoster | data_prepared$recent_phn
 
+  # the phn outcome is limited to the first ever occurrence, so individuals with an
+  # earlier episode leave that analysis only. counted among those already included, so
+  # the steps do not overlap
+  prior_phn <- !excluded & !is.na(data_prepared$phn_prior_date)
+
   exclusion_counts <- tibble(
     cohort_id = cohort_id,
     step = c(
       "1. Meeting eligibility criteria",
       "2. Excluded: zoster recorded in the year before cohort start",
       "3. Excluded: post-herpetic neuralgia in that year, without a zoster record",
-      "4. Included in analysis"
+      "4. Included in main zoster analysis",
+      "5. Of those included, excluded from the post-herpetic neuralgia analysis: earlier episode",
+      "6. Included in the post-herpetic neuralgia analysis"
     ),
     n = c(
       nrow(data_prepared),
       sum(data_prepared$recent_zoster),
       sum(data_prepared$recent_phn & !data_prepared$recent_zoster),
-      sum(!excluded)
+      sum(!excluded),
+      sum(prior_phn),
+      sum(!excluded & !prior_phn)
     )
   ) |>
     mutate(n_round10 = round_sdc(n)) |>
