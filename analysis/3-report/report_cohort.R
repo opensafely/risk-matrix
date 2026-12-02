@@ -304,7 +304,7 @@ iwalk(
 modelled_times <- intersect(
   c("vax_time", "primary_care_time", "admitted_time", "admitted_primary_time",
     "disease_death_time", "admitted_narrow_time", "admitted_primary_narrow_time",
-    "disease_death_narrow_time"),
+    "disease_death_narrow_time", "phn_time"),
   names(data_prepared)
 )
 
@@ -905,6 +905,13 @@ if (run_section("burden")) {
     get_all_estimates(data_prepared, "admitted_primary_narrow", "admitted_primary_narrow_time", "admitted_primary_narrow_indicator")
     get_all_estimates(data_prepared, "disease_death_narrow", "disease_death_narrow_time", "disease_death_narrow_indicator")
   }
+
+  # Zoster only: post-herpetic neuralgia. limited to the first ever occurrence, so
+  # individuals with an earlier episode leave the denominator rather than counting as
+  # unaffected
+  if ("phn_indicator" %in% names(data_prepared)) {
+    get_all_estimates(data_prepared |> filter(is.na(phn_prior_date)), "phn", "phn_time", "phn_indicator")
+  }
 }
 
 # Nested subsets ----
@@ -921,6 +928,13 @@ if (run_section("burden_subsets")) {
   get_all_estimates(data_prepared |> filter(immunosuppressed_crd==0), "admitted_no_IS_CRD", "admitted_time", "admitted_indicator")
   get_all_estimates(data_prepared |> filter(immunosuppressed_crd==0), "admitted_primary_no_IS_CRD", "admitted_primary_time", "admitted_primary_indicator")
   get_all_estimates(data_prepared |> filter(immunosuppressed_crd==0), "disease_death_no_IS_CRD", "disease_death_time", "disease_death_indicator")
+
+  # Zoster only: post-herpetic neuralgia within the nested subsets
+  if ("phn_indicator" %in% names(data_prepared)) {
+    phn_data <- data_prepared |> filter(is.na(phn_prior_date))
+    get_all_estimates(phn_data |> filter(immunosuppressed==0), "phn_no_IS", "phn_time", "phn_indicator")
+    get_all_estimates(phn_data |> filter(immunosuppressed_crd==0), "phn_no_IS_CRD", "phn_time", "phn_indicator")
+  }
 
   # RSV only: narrow phenotype within the nested subsets
   if ("admitted_narrow_indicator" %in% names(data_prepared)) {

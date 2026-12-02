@@ -226,15 +226,116 @@ data_prepared <-
     )
   )
 
-# RSV only: narrow (RSV-specific) phenotype for severe outcomes
-narrow_outcomes <- c(
+# Zoster only: vaccination product and era ----
+if (target_value == "Zoster") {
+
+  vax_event_window <- 14L
+
+  # start of shingles vaccine programme
+  zoster_programme_start <- as.Date("2013-09-01")
+
+  # minimum age at vaccination for a record carrying each label to count as a shingles
+  # vaccine (vs potential chickenpox)
+  zostavax_min_age <- 50L # routine delivery to over-70; licensed to over-50s
+  shingrix_min_age <- 18L # routine shingrix to over-18s with severe immunosuppression
+
+  data_prepared <-
+    data_prepared |>
+    mutate(
+      product_group = case_when(
+        is.na(last_vax_date_before_start_date) ~ NA_character_,
+        last_vax_product_before_start %in% zoster_product_shingrix ~ "Shingrix",
+        last_vax_product_before_start %in% zoster_product_zostavax ~ "Zostavax",
+        TRUE ~ "Unknown" # other Varicella-Zoster products listed as Unknown
+        # due to age restrictions applied later, can reasonably attribute any Unknown to shingles rather than varicella
+      ),
+
+      # most recent date carrying each label, across the two sources
+      last_shingrix_date = pmax_date(
+        if_else(product_group == "Shingrix", last_vax_date_before_start_date, as.Date(NA)),
+        last_shingrix_code_before_start_date
+      ),
+      last_zostavax_date = pmax_date(
+        if_else(product_group == "Zostavax", last_vax_date_before_start_date, as.Date(NA)),
+        last_zostavax_code_before_start_date
+      ),
+      last_unknown_date = pmax_date(
+        if_else(product_group == "Unknown", last_vax_date_before_start_date, as.Date(NA)),
+        last_unknown_code_before_start_date
+      ),
+
+      # guards: a record that fails one is dropped, so it cannot reappear under another label
+      last_shingrix_date = if_else(
+        last_shingrix_date >= zoster_programme_start &
+          age_at_date(age, cohort_start_date, last_shingrix_date) >= shingrix_min_age,
+        last_shingrix_date, as.Date(NA)
+      ),
+      last_zostavax_date = if_else(
+        last_zostavax_date >= zoster_programme_start &
+          age_at_date(age, cohort_start_date, last_zostavax_date) >= zostavax_min_age,
+        last_zostavax_date, as.Date(NA)
+      ),
+      last_unknown_date = if_else(
+        last_unknown_date >= zoster_programme_start &
+          age_at_date(age, cohort_start_date, last_unknown_date) >= shingrix_min_age,
+        last_unknown_date, as.Date(NA)
+      ),
+
+      # recomputed, so it reflects only the records that survive the guards
+      last_vax_date_before_start_date = pmax_date(
+        pmax_date(last_shingrix_date, last_zostavax_date),
+        last_unknown_date
+      ),
+
+      shingrix_in_event =
+        !is.na(last_shingrix_date) &
+        last_shingrix_date >= (last_vax_date_before_start_date - vax_event_window),
+
+      zostavax_in_event =
+        !is.na(last_zostavax_date) &
+        last_zostavax_date >= (last_vax_date_before_start_date - vax_event_window),
+
+      baseline_vax_status = case_when(
+        is.na(last_vax_date_before_start_date) ~ "Unvaccinated",
+        # one event carrying both products cannot be resolved
+        shingrix_in_event & zostavax_in_event ~ "Unknown",
+        shingrix_in_event ~ "Shingrix",
+        zostavax_in_event ~ "Zostavax",
+        TRUE ~ "Unknown"
+      ) |>
+        factor(levels = c("Unvaccinated", "Shingrix", "Zostavax", "Unknown")),
+
+      baseline_vax_era = case_when(
+        is.na(last_vax_date_before_start_date) ~ "Unvaccinated",
+        last_vax_date_before_start_date >= as.Date("2023-09-01") ~ "Last dose Sep 2023 onwards",
+        last_vax_date_before_start_date >= as.Date("2021-09-01") ~ "Last dose Sep 2021 - Aug 2023",
+        TRUE ~ "Last dose before Sep 2021"
+      ) |>
+        factor(levels = factor_levels$baseline_vax_era),
+
+      # first dose during follow-up, from either source, for the uptake curves
+      first_vax_date_after_start_date = pmin_date(
+        first_vax_date_after_start_date,
+        pmin_date(
+          pmin_date(first_shingrix_code_after_start_date, first_zostavax_code_after_start_date),
+          first_unknown_code_after_start_date
+        )
+      )
+    ) |>
+    select(-shingrix_in_event, -zostavax_in_event)
+}
+
+# outcomes carried only by some targets: the RSV narrow phenotype, and post-herpetic
+# neuralgia for zoster
+extra_outcomes <- c(
   admitted_narrow         = "admitted_date_narrow",
   admitted_primary_narrow = "admitted_primary_date_narrow",
-  disease_death_narrow    = "disease_death_date_narrow"
+  disease_death_narrow    = "disease_death_date_narrow",
+  phn                     = "phn_date"
 )
 
-for (prefix in names(narrow_outcomes)) {
-  date_col <- narrow_outcomes[[prefix]]
+for (prefix in names(extra_outcomes)) {
+  date_col <- extra_outcomes[[prefix]]
   if (!date_col %in% names(data_prepared)) next
   data_prepared <- data_prepared |>
     mutate(
@@ -245,6 +346,37 @@ for (prefix in names(narrow_outcomes)) {
         .data[[date_col]] <= pmin(death_date, censor_date, na.rm = TRUE) &
         !is.na(.data[[date_col]])
     )
+}
+
+# Zoster only: exclusion of recent zoster ----
+if (target_value == "Zoster") {
+
+  excluded <- data_prepared$recent_zoster | data_prepared$recent_phn
+
+  exclusion_counts <- tibble(
+    cohort_id = cohort_id,
+    step = c(
+      "1. Meeting eligibility criteria",
+      "2. Excluded: zoster recorded in the year before cohort start",
+      "3. Excluded: post-herpetic neuralgia in that year, without a zoster record",
+      "4. Included in analysis"
+    ),
+    n = c(
+      nrow(data_prepared),
+      sum(data_prepared$recent_zoster),
+      sum(data_prepared$recent_phn & !data_prepared$recent_zoster),
+      sum(!excluded)
+    )
+  ) |>
+    mutate(n_round10 = round_sdc(n)) |>
+    select(-n)
+
+  write_csv(
+    exclusion_counts,
+    fs::path(output_dir, glue("exclusion_counts_{cohort_id}.csv"))
+  )
+
+  data_prepared <- data_prepared |> filter(!recent_zoster, !recent_phn)
 }
 
 # Checks ----

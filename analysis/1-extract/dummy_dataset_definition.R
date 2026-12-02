@@ -320,11 +320,11 @@ for (cohort_id in cohort_ids) {
   # herpetic neuralgia, and a record of zoster in the prior year
   if (target == "Zoster") {
     sim_list$last_vax_product_before_start <- bn_node(
-      ~ rcat(n = ..n, c("Shingrix", "Zostavax", "Zoster vacc other"), c(0.5, 0.3, 0.2)),
+      ~ rcat(n = ..n, c("Shingrix", "Zostavax", "Unknown"), c(0.5, 0.3, 0.2)),
       needs = "last_vax_date_before_start_day"
     )
     sim_list$first_vax_product_after_start <- bn_node(
-      ~ rcat(n = ..n, c("Shingrix", "Zostavax", "Zoster vacc other"), c(0.5, 0.3, 0.2)),
+      ~ rcat(n = ..n, c("Shingrix", "Zostavax", "Unknown"), c(0.5, 0.3, 0.2)),
       needs = "first_vax_date_after_start_day"
     )
 

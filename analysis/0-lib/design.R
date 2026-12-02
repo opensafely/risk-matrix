@@ -175,6 +175,11 @@ cohort_info <-
 pmax_date <- function(x, y) if_else(is.na(x) | (!is.na(y) & y > x), y, x)
 pmin_date <- function(x, y) if_else(is.na(x) | (!is.na(y) & y < x), y, x)
 
+# approximate age at an earlier date, given age at the cohort index date
+age_at_date <- function(age, index_date, event_date) {
+  age - as.integer(index_date - event_date) %/% 365L
+}
+
 # Zoster vaccine products - Shingrix, Zostavax and chickenpox vaccines all sit under
 # the VARICELLA-ZOSTER target disease in the TPP vaccinations table, so the product name is
 # what separates them.
