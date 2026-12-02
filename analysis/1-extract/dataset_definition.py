@@ -124,7 +124,14 @@ elif target == "RSV":
     add_sev_outcomes(dataset, codelists.rsv_icd10, cohort_start_date, cohort_end_date)
     add_sev_outcomes(dataset, codelists.rsv_icd10_narrow, cohort_start_date, cohort_end_date, var_name_suffix="_narrow")
 
-#TODO: Zoster
+elif target == "Zoster":
+    add_target_vaccines(dataset, ["VARICELLA-ZOSTER"], cohort_start_date, cohort_end_date)
+    add_zoster_vax_codes(dataset, cohort_start_date, cohort_end_date)
+    add_primary_care_outcomes(dataset, codelists.zoster_snomed, cohort_start_date, cohort_end_date)
+    add_sev_outcomes(dataset, codelists.zoster_icd10, cohort_start_date, cohort_end_date)
+    add_phn_outcomes(dataset, cohort_start_date, cohort_end_date)
+    dataset.add_column("recent_zoster", has_recent_zoster(cohort_start_date))
+    dataset.add_column("recent_phn", has_recent_phn(cohort_start_date))
 
 else:
     raise ValueError(f"Unknown target: {target}")

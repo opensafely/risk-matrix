@@ -4,7 +4,7 @@
 
 # from ehrql.codes import CTV3Code, ICD10Code
 
-from ehrql import case, days, when, years, months
+from ehrql import case, days, when, years, months, minimum_of, maximum_of
 from ehrql.tables.tpp import clinical_events_ranges
 
 import codelists
@@ -657,6 +657,110 @@ def disease_death_date(disease_icd10_codelist, cohort_start_date, cohort_end_dat
 def add_primary_care_outcomes(dataset, disease_snomed_codelist, cohort_start_date, cohort_end_date, var_name_suffix=""):
 
     dataset.add_column(f"primary_care_date{var_name_suffix}", primary_care_date(disease_snomed_codelist, cohort_start_date, cohort_end_date))    
+
+# Zoster
+## Zoster vaccination recorded in primary care, split by the product the code implies
+def add_zoster_vax_codes(dataset, cohort_start_date, cohort_end_date, var_name_suffix=""):
+
+    dataset.add_column(
+        f"last_shingrix_code_before_start_date{var_name_suffix}",
+        last_prior_event(codelists.zoster_vacc_shingrix_snomed, cohort_start_date).date,
+    )
+
+    dataset.add_column(
+        f"first_shingrix_code_after_start_date{var_name_suffix}",
+        primary_care_date(codelists.zoster_vacc_shingrix_snomed, cohort_start_date, cohort_end_date),
+    )
+
+    dataset.add_column(
+        f"last_zostavax_code_before_start_date{var_name_suffix}",
+        last_prior_event(codelists.zoster_vacc_zostavax_snomed, cohort_start_date).date,
+    )
+
+    dataset.add_column(
+        f"first_zostavax_code_after_start_date{var_name_suffix}",
+        primary_care_date(codelists.zoster_vacc_zostavax_snomed, cohort_start_date, cohort_end_date),
+    )
+
+    dataset.add_column(
+        f"last_unknown_code_before_start_date{var_name_suffix}",
+        last_prior_event(codelists.zoster_vacc_unknown_snomed, cohort_start_date).date,
+    )
+
+    dataset.add_column(
+        f"first_unknown_code_after_start_date{var_name_suffix}",
+        primary_care_date(codelists.zoster_vacc_unknown_snomed, cohort_start_date, cohort_end_date),
+    )
+
+
+## Post-herpetic neuralgia, in primary or secondary care
+def add_phn_outcomes(dataset, cohort_start_date, cohort_end_date, var_name_suffix=""):
+
+    gp_date = primary_care_date(codelists.phn_snomed, cohort_start_date, cohort_end_date)
+
+    hosp_date = (
+        apcs
+        .where(apcs.all_diagnoses.contains_any_of(codelists.phn_icd10))
+        .where(apcs.admission_date.is_on_or_between(cohort_start_date, cohort_end_date))
+        .sort_by(apcs.admission_date)
+        .first_for_patient()
+    )
+
+    dataset.add_column(f"phn_date{var_name_suffix}", minimum_of(gp_date, hosp_date))
+
+    ## the outcome is limited to the first ever occurrence, so carry any earlier episode
+    ## and drop those individuals from the phn analysis at the report stage
+    hosp_prior = (
+        apcs
+        .where(apcs.all_diagnoses.contains_any_of(codelists.phn_icd10))
+        .where(apcs.admission_date.is_before(cohort_start_date))
+        .sort_by(apcs.admission_date)
+        .last_for_patient()
+    )
+
+    dataset.add_column(
+        f"phn_prior_date{var_name_suffix}",
+        maximum_of(last_prior_event(codelists.phn_snomed, cohort_start_date).date, hosp_prior),
+    )
+
+
+## Record of zoster in the year before cohort start
+def has_recent_zoster(cohort_start_date):
+
+    gp_recent = has_prior_event(
+        codelists.zoster_snomed,
+        cohort_start_date,
+        where=clinical_events.date.is_on_or_after(cohort_start_date - years(1))
+    )
+
+    hosp_recent = (
+        apcs
+        .where(apcs.all_diagnoses.contains_any_of(codelists.zoster_icd10))
+        .where(apcs.admission_date.is_on_or_between(cohort_start_date - years(1), cohort_start_date))
+        .exists_for_patient()
+    )
+
+    return gp_recent | hosp_recent
+
+
+## Post-herpetic neuralgia (follows zoster episode)
+def has_recent_phn(cohort_start_date):
+
+    gp_recent = has_prior_event(
+        codelists.phn_snomed,
+        cohort_start_date,
+        where=clinical_events.date.is_on_or_after(cohort_start_date - years(1))
+    )
+
+    hosp_recent = (
+        apcs
+        .where(apcs.all_diagnoses.contains_any_of(codelists.phn_icd10))
+        .where(apcs.admission_date.is_on_or_between(cohort_start_date - years(1), cohort_start_date))
+        .exists_for_patient()
+    )
+
+    return gp_recent | hosp_recent
+
 
 def add_sev_outcomes(dataset, disease_icd10_codelist, cohort_start_date, cohort_end_date, var_name_suffix=""):
   

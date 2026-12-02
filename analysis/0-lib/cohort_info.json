@@ -118,5 +118,85 @@
     "age_threshold": 75,
     "clinical_priority": "primis_atrisk",
     "cohort_end_days": 212
+  },
+  "zoster_2018_19": {
+    "cohort_id": "zoster_2018_19",
+    "target": "Zoster",
+    "cohort": "2018/19",
+    "cohort_start_date": "2018-09-01",
+    "cohort_end_date": "2019-08-31",
+    "age_threshold": 70,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 365
+  },
+  "zoster_2019_20": {
+    "cohort_id": "zoster_2019_20",
+    "target": "Zoster",
+    "cohort": "2019/20",
+    "cohort_start_date": "2019-09-01",
+    "cohort_end_date": "2020-08-31",
+    "age_threshold": 70,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 366
+  },
+  "zoster_2020_21": {
+    "cohort_id": "zoster_2020_21",
+    "target": "Zoster",
+    "cohort": "2020/21",
+    "cohort_start_date": "2020-09-01",
+    "cohort_end_date": "2021-08-31",
+    "age_threshold": 70,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 365
+  },
+  "zoster_2021_22": {
+    "cohort_id": "zoster_2021_22",
+    "target": "Zoster",
+    "cohort": "2021/22",
+    "cohort_start_date": "2021-09-01",
+    "cohort_end_date": "2022-08-31",
+    "age_threshold": 70,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 365
+  },
+  "zoster_2022_23": {
+    "cohort_id": "zoster_2022_23",
+    "target": "Zoster",
+    "cohort": "2022/23",
+    "cohort_start_date": "2022-09-01",
+    "cohort_end_date": "2023-08-31",
+    "age_threshold": 70,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 365
+  },
+  "zoster_2023_24": {
+    "cohort_id": "zoster_2023_24",
+    "target": "Zoster",
+    "cohort": "2023/24",
+    "cohort_start_date": "2023-09-01",
+    "cohort_end_date": "2024-08-31",
+    "age_threshold": 65,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 366
+  },
+  "zoster_2024_25": {
+    "cohort_id": "zoster_2024_25",
+    "target": "Zoster",
+    "cohort": "2024/25",
+    "cohort_start_date": "2024-09-01",
+    "cohort_end_date": "2025-08-31",
+    "age_threshold": 65,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 365
+  },
+  "zoster_2025_26": {
+    "cohort_id": "zoster_2025_26",
+    "target": "Zoster",
+    "cohort": "2025/26",
+    "cohort_start_date": "2025-09-01",
+    "cohort_end_date": "2026-08-31",
+    "age_threshold": 65,
+    "clinical_priority": "primis_atrisk",
+    "cohort_end_days": 365
   }
 }

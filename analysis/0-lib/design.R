@@ -171,6 +171,35 @@ cohort_info <-
 # output from https://jobs.opensafely.org/opensafely-internal/tpp-vaccination-names/ workspace
 # shows all possible covid vaccination names in TPP
 
+# pairwise max / min for dates that returns NA only when both inputs are NA
+pmax_date <- function(x, y) if_else(is.na(x) | (!is.na(y) & y > x), y, x)
+pmin_date <- function(x, y) if_else(is.na(x) | (!is.na(y) & y < x), y, x)
+
+# Zoster vaccine products - Shingrix, Zostavax and chickenpox vaccines all sit under
+# the VARICELLA-ZOSTER target disease in the TPP vaccinations table, so the product name is
+# what separates them.
+zoster_product_shingrix <- c(
+  "Shingrix",
+  "Shingles (Herpes Zoster) adjuvanted rcmb vacc powder and suspension for suspension inj 0.5ml vials"
+)
+
+zoster_product_zostavax <- c(
+  "Zostavax",
+  "Shingles (Herpes Zoster) vaccine (live) powder and solvent for suspension for injection 0.65ml pfs"
+)
+
+# chickenpox rather than shingles: these are not a zoster vaccination and are dropped
+zoster_product_varicella <- c(
+  "Chicken pox",
+  "MMRV",
+  "Priorix Tetra",
+  "ProQuad",
+  "Varicella vaccine",
+  "Varivax",
+  "Varilrix",
+  "Varicella-Zoster vaccine live 0.5ml inj vials"
+)
+
 # lookup to rename TPP product names to coding-friendly product names
 # taking format: manufacturer/brand _ era/variant _ (dose/target) _ (modality)
 vax_product_lookup <- c(

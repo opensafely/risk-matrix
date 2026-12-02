@@ -316,6 +316,63 @@ for (cohort_id in cohort_ids) {
     )
   )
 
+  # Zoster only: realistic product names, the three primary care code groups, post-
+  # herpetic neuralgia, and a record of zoster in the prior year
+  if (target == "Zoster") {
+    sim_list$last_vax_product_before_start <- bn_node(
+      ~ rcat(n = ..n, c("Shingrix", "Zostavax", "Zoster vacc other"), c(0.5, 0.3, 0.2)),
+      needs = "last_vax_date_before_start_day"
+    )
+    sim_list$first_vax_product_after_start <- bn_node(
+      ~ rcat(n = ..n, c("Shingrix", "Zostavax", "Zoster vacc other"), c(0.5, 0.3, 0.2)),
+      needs = "first_vax_date_after_start_day"
+    )
+
+    sim_list <- c(
+      sim_list,
+      lst(
+        last_shingrix_code_before_start_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day - 700, snapshot_day - 1)),
+          missing_rate = ~0.8
+        ),
+        first_shingrix_code_after_start_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day, snapshot_day + 300)),
+          missing_rate = ~0.9
+        ),
+        last_zostavax_code_before_start_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day - 3000, snapshot_day - 1)),
+          missing_rate = ~0.85
+        ),
+        first_zostavax_code_after_start_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day, snapshot_day + 300)),
+          missing_rate = ~0.98
+        ),
+        last_unknown_code_before_start_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day - 3000, snapshot_day - 1)),
+          missing_rate = ~0.85
+        ),
+        first_unknown_code_after_start_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day, snapshot_day + 300)),
+          missing_rate = ~0.95
+        ),
+        phn_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day, snapshot_day + 300)),
+          missing_rate = ~0.99
+        ),
+        phn_prior_day = bn_node(
+          ~ as.integer(runif(n = ..n, snapshot_day - 3650, snapshot_day - 1)),
+          missing_rate = ~0.98
+        ),
+        recent_zoster = bn_node(
+          ~ rbernoulli(n = ..n, p = 0.01)
+        ),
+        recent_phn = bn_node(
+          ~ rbernoulli(n = ..n, p = 0.002)
+        )
+      )
+    )
+  }
+
   # RSV only: narrow (RSV-specific) phenotype for severe outcomes
   if (target == "RSV") {
     sim_list <- c(
