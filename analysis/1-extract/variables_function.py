@@ -704,6 +704,7 @@ def add_phn_outcomes(dataset, cohort_start_date, cohort_end_date, var_name_suffi
         .where(apcs.admission_date.is_on_or_between(cohort_start_date, cohort_end_date))
         .sort_by(apcs.admission_date)
         .first_for_patient()
+        .admission_date
     )
 
     dataset.add_column(f"phn_date{var_name_suffix}", minimum_of(gp_date, hosp_date))
@@ -716,6 +717,7 @@ def add_phn_outcomes(dataset, cohort_start_date, cohort_end_date, var_name_suffi
         .where(apcs.admission_date.is_before(cohort_start_date))
         .sort_by(apcs.admission_date)
         .last_for_patient()
+        .admission_date
     )
 
     dataset.add_column(
