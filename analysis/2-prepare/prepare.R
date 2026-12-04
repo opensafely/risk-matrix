@@ -454,7 +454,10 @@ write_feather(
   fs::path(output_dir, glue("prepare_{cohort_id}.arrow"))
 )
 
-# Prepare vaccine product table by month, for vaccinations given during follow-up
+# minimum number of doses for a product to appear in the vaccine product table
+vax_prod_min <- 1000L
+
+# Prepare vaccine product table by month and age group, for vaccinations given during follow-up
 vax_prod_table <-
   data_prepared |>
   # vax_indicator is TRUE when the first vaccination on or after cohort start falls on or
@@ -463,26 +466,36 @@ vax_prod_table <-
   filter(vax_indicator) |>
   transmute(
     date = first_vax_date_after_start_date,
-    product = first_vax_product_after_start
+    product = first_vax_product_after_start,
+    # age groups for this table only, so not added to the shared subgroup definitions
+    age_group = cut(
+      age,
+      breaks = c(-Inf, 18, 65, Inf),
+      labels = c("under 18", "18-64", "65+"),
+      right = FALSE
+    )
   ) |>
+  # drop rarely used products, counted over the whole cohort before any stratification
+  filter(n() >= vax_prod_min, .by = product) |>
   mutate(
-    year = year(date),
     month_year = floor_date(date, "month")
-    # period = case_when(
-    #   month(date) %in% 9:12 ~ paste0("Sep-Feb/", year(date)),
-    #   month(date) %in% 1:2  ~ paste0("Sep-Feb/", year(date) - 1),
-    #   month(date) %in% 3:8  ~ paste0("Mar-Aug/", year(date)),
-    #   TRUE ~ NA_character_
-    # )
   ) |>
-  count(month_year, product, name = "n_round10") |>
+  count(age_group, product, month_year, name = "n_round10") |>
+  arrange(month_year) |>
   mutate(
+    # no cohort runs for more than a year, so the month alone identifies the column
+    month = factor(format(month_year, "%b"), levels = unique(format(month_year, "%b"))),
     n_round10 = round_sdc(n_round10)
   ) |>
-  arrange(month_year, product) %>%
-  mutate(
-    month_year = format(month_year, "%b %Y")
-  )
+  select(-month_year) |>
+  # one row per age group and product, one column per month of the cohort
+  pivot_wider(
+    names_from = month,
+    values_from = n_round10,
+    names_expand = TRUE,
+    values_fill = 0
+  ) |>
+  arrange(age_group, product)
 
 write_csv(
   vax_prod_table,

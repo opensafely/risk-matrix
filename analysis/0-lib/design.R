@@ -126,7 +126,7 @@ sdc_precision <- 10L # the rounding precision for counts
 
 # select SDC method for entire project, with rounding precision baked in
 round_sdc <- function(x, to = sdc_precision) {
-  if_else(x > sdc_threshold, floor(x / to + 0.5) * to, 0)
+  if_else(x > (sdc_threshold + 0.5), floor((x / to) + 0.5) * to, 0)
 }
 
 # cohort dates

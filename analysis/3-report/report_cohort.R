@@ -698,7 +698,7 @@ adjusted_estimates <- function(data, subgroup, event_time, event_indicator, mode
       variable = subgroup,
       n_obs = round_sdc(sum(count)),
       n_event = round_sdc(sum(event_indicator * count)),
-      exposure = round_sdc(sum(event_time * count)),
+      exposure = round_sdc(sum(as.numeric(event_time) * count)),
       .by = label
     ) |>
     mutate(
