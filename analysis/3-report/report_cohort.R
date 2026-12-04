@@ -871,12 +871,17 @@ get_all_estimates <- function(data, event_name, event_time, event_indicator, mod
   stopifnot(nrow(estimates_wide) * length(models) == nrow(estimates_list))
   
   # redact statistics derived from groups of 5 or fewer, which round_sdc() maps to zero.
-  # grouped by contrast, because an IRR discloses about every level it compares
+  # applied per level, since an IRR depends only on its own level and the reference level
   estimates_wide <-
     estimates_wide |>
     mutate(redacted_obs = n_obs == 0) |>
     mutate(across(c(exposure, starts_with("ir_1000py")), \(x) if_else(redacted_obs, NA, x))) |>
-    mutate(redacted = any(n_obs == 0 | n_event == 0), .by = c(group1, label1, group2)) |>
+    # a small reference level compromises every IRR in the contrast
+    mutate(
+      redacted_ref = any(reference_row & (n_obs == 0 | n_event == 0)),
+      .by = c(group1, label1, group2)
+    ) |>
+    mutate(redacted = (n_obs == 0 | n_event == 0) | redacted_ref) |>
     mutate(across(starts_with("irr"), \(x) if_else(redacted, NA, x)))
   
   write_csv(estimates_wide, fs::path(output_dir, glue("contrasts_{event_name}.csv")))
